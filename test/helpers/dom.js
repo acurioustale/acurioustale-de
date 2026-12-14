@@ -57,9 +57,16 @@ export async function loadModule(
       window.document.documentElement.setAttribute("data-theme", storedTheme);
   }
 
-  // jsdom ships no matchMedia; the modules query pointer type and colour scheme.
-  // noMatchMedia leaves it undefined to model a browser without the API.
-  if (!noMatchMedia)
+  // The modules query pointer type and colour scheme, so the stub answers from
+  // the options rather than from whatever jsdom may ship. noMatchMedia removes
+  // it outright to model a browser without the API, since newer jsdom has one.
+  if (noMatchMedia)
+    Object.defineProperty(window, "matchMedia", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+  else
     window.matchMedia = (query) => {
       const mql = {
         matches: query.includes("pointer: fine")
