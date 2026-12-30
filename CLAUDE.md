@@ -533,7 +533,7 @@ it in `.git-blame-ignore-revs` so `git blame` skips it.
 ## Review by risk
 
 - **High** (the owner reads every line): sign-in, user data, secrets, migrations, CSP, and whatever can break or expose
-  production: `.github/workflows/`, `deploy.sh`, `ops/rsync-jail-acurioustale.sh`, `.htaccess`, `.tool-versions`, `index.html`
+  production: `.github/workflows/`, `deploy.sh`, `ops/rsync-jail-acurioustale.sh`, `.htaccess`, `.gitattributes`, `.tool-versions`, `index.html`
   (CSP meta, inline script), `.well-known/security.txt`, and the guards `tools/check-csp.mjs`, `tools/check-deploy-assets.mjs`,
   `tools/workflow-paths.mjs` and `tools/shared/{csp-directives,htaccess-csp,inline-scripts,html-tags,html-comments}.mjs`.
 - **Medium** (the owner reads the interface or screenshots): public APIs, new dependencies, UI.
