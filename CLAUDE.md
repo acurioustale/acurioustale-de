@@ -70,10 +70,11 @@ npm run shared:hash           # regenerate that manifest after an intended bundl
 No build step — edit files and reload. On every push and PR, CI: validates HTML,
 CSS, SVG (Nu Html Checker); checks `sitemap.xml` XML well-formedness (xmllint);
 checks formatting (Prettier); keeps SVGs optimised (svgo); lints every tracked
-shell script incl. `ops/` (ShellCheck, shfmt, discovered via `git ls-files
-'*.sh'`), workflows (actionlint), JS/JSON/inline-HTML scripts (ESLint with
-`@eslint/json` and `eslint-plugin-html`), CSS (stylelint), Markdown
-(markdownlint-cli2); runs unit tests under a coverage gate (`node --test
+shell script incl. `ops/` and the extensionless `scripts/check` (ShellCheck,
+shfmt, discovered via `git ls-files '*.sh' 'scripts/*'`; `scripts/` is for shell
+only, and `test/shellScriptDiscovery.test.js` binds both lists),
+workflows (actionlint), JS/JSON/inline-HTML scripts (ESLint with `@eslint/json`
+and `eslint-plugin-html`), CSS (stylelint), Markdown (markdownlint-cli2); runs unit tests under a coverage gate (`node --test
 --experimental-test-coverage`, via `npm run coverage`) and the four Node guards
 (`tools/check-csp.mjs`, `tools/check-og-image.mjs`, `tools/check-asset-refs.mjs` —
 every local asset the markup, the linked stylesheets and the manifest reference
@@ -531,3 +532,14 @@ Formatting and linting are tool-enforced (Prettier, shfmt, stylelint,
 markdownlint, svgo, actionlint) — run `./validate.sh` before pushing to catch
 exactly what CI gates. Keep a large mechanical reformat in its own commit and list
 it in `.git-blame-ignore-revs` so `git blame` skips it.
+
+## Review by risk
+
+- **High** (the owner reads every line): sign-in, user data, secrets, migrations, CSP, and whatever can break or expose
+  production: `.github/workflows/`, `deploy.sh`, `ops/rsync-jail-acurioustale.sh`, `.htaccess`, `.gitattributes`, `.tool-versions`, `index.html`
+  (CSP meta, inline script), `.well-known/security.txt`, and the guards `tools/check-csp.mjs`, `tools/check-deploy-assets.mjs`,
+  `tools/workflow-paths.mjs` and `tools/shared/{csp-directives,htaccess-csp,inline-scripts,html-tags,html-comments}.mjs`.
+- **Medium** (the owner reads the interface or screenshots): public APIs, new dependencies, UI.
+- **Low** (checks plus AI review): renames, formatting, comments, internal clean-up.
+- If a change spans levels, use the higher one.
+- End every change with: risk level and why, what changed, what was proved, what couldn't be checked, lines the owner must read.

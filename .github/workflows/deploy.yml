@@ -183,13 +183,14 @@ jobs:
 
       # Discover every tracked shell script with git ls-files (mirroring
       # validate.sh) so the ops/ rsync-jail script is linted alongside deploy.sh
-      # and validate.sh.
+      # and validate.sh. scripts/ holds extensionless shell commands, so it is
+      # matched by path; test/shellScriptDiscovery.test.js binds both lists.
       - name: Lint and format-check shell scripts
         env:
           SHELLCHECK_VERSION: ${{ steps.versions.outputs.shellcheck }}
           SHFMT_VERSION: ${{ steps.versions.outputs.shfmt }}
         run: |
-          mapfile -t sh_files < <(git ls-files '*.sh')
+          mapfile -t sh_files < <(git ls-files '*.sh' 'scripts/*')
           ".tools/shellcheck-${SHELLCHECK_VERSION}" "${sh_files[@]}"
           ".tools/shfmt-${SHFMT_VERSION}" -d "${sh_files[@]}"
 

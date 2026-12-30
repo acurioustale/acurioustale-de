@@ -230,12 +230,13 @@ fi
 # downloaded. Discover every tracked shell script once (git ls-files), not just
 # the top-level *.sh, so the ops/ rsync-jail script is checked too — a shell bug
 # there is worth catching in the reviewed copy before it is hand-copied to the
-# host. Empty-array guard as elsewhere: on bash 3.2 (the macOS default)
+# host. scripts/ holds extensionless shell commands, so it is matched by path.
+# Empty-array guard as elsewhere: on bash 3.2 (the macOS default)
 # "${sh_files[@]}" trips set -u when nothing matched.
 sh_files=()
 while IFS= read -r file; do
 	sh_files+=("$file")
-done < <(git ls-files '*.sh')
+done < <(git ls-files '*.sh' 'scripts/*')
 
 if [[ ${#sh_files[@]} -eq 0 ]]; then
 	echo "  no shell scripts found to check" >&2
