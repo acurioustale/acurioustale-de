@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# The one command to run before any review or commit: every gating check, with
+# nothing skipped. validate.sh owns the list of checks; this script only makes
+# sure the tools they need are present, then runs it in strict mode.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+need() { # need <what is missing> <install command>
+	echo "scripts/check: missing $1. Install it with: $2" >&2
+	exit 1
+}
+
+node_pin="$(awk '$1 == "nodejs" { print $2 }' .tool-versions)"
+node_now="$(node -v 2>/dev/null || true)"
+[[ "${node_now%%.*}" == "v${node_pin%%.*}" ]] ||
+	need "Node $node_pin (found: ${node_now:-none})" "mise install node"
+[[ -d node_modules ]] || need "npm packages" "npm ci"
+java -version >/dev/null 2>&1 || "${JAVA_HOME:-}/bin/java" -version >/dev/null 2>&1 ||
+	need "a Java runtime" "brew install openjdk (or: sudo apt-get install default-jre-headless)"
+command -v xmllint >/dev/null ||
+	need xmllint "brew install libxml2 (or: sudo apt-get install libxml2-utils)"
+command -v rsync >/dev/null ||
+	need rsync "brew install rsync (or: sudo apt-get install rsync)"
+
+VALIDATE_STRICT=1 exec ./validate.sh
