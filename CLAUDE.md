@@ -70,10 +70,11 @@ npm run shared:hash           # regenerate that manifest after an intended bundl
 No build step — edit files and reload. On every push and PR, CI: validates HTML,
 CSS, SVG (Nu Html Checker); checks `sitemap.xml` XML well-formedness (xmllint);
 checks formatting (Prettier); keeps SVGs optimised (svgo); lints every tracked
-shell script incl. `ops/` (ShellCheck, shfmt, discovered via `git ls-files
-'*.sh'`), workflows (actionlint), JS/JSON/inline-HTML scripts (ESLint with
-`@eslint/json` and `eslint-plugin-html`), CSS (stylelint), Markdown
-(markdownlint-cli2); runs unit tests under a coverage gate (`node --test
+shell script incl. `ops/` and the extensionless `scripts/check` (ShellCheck,
+shfmt, discovered via `git ls-files '*.sh' 'scripts/*'`; `scripts/` is for shell
+only, and `test/shellScriptDiscovery.test.js` binds both lists),
+workflows (actionlint), JS/JSON/inline-HTML scripts (ESLint with `@eslint/json`
+and `eslint-plugin-html`), CSS (stylelint), Markdown (markdownlint-cli2); runs unit tests under a coverage gate (`node --test
 --experimental-test-coverage`, via `npm run coverage`) and the four Node guards
 (`tools/check-csp.mjs`, `tools/check-og-image.mjs`, `tools/check-asset-refs.mjs` —
 every local asset the markup, the linked stylesheets and the manifest reference
