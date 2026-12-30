@@ -43,6 +43,8 @@ file, prose policy and canonical origin.
 
 ## Commands
 
+Run scripts/check before any review or commit.
+
 ```bash
 python3 -m http.server 4174   # serve locally on the project port (.claude/launch.json, playwright.config.js)
 npm run lint                  # lint JS, JSON, CSS and Markdown (ESLint, stylelint, markdownlint-cli2)
