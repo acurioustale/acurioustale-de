@@ -46,7 +46,14 @@ SHFMT_VERSION="$(tool_version shfmt)"
 ACTIONLINT_VERSION="$(tool_version actionlint)"
 
 have() { command -v "$1" >/dev/null 2>&1; }
-skip() { echo "note: $1 not installed - skipping $2 (CI enforces it)." >&2; }
+# scripts/check sets VALIDATE_STRICT=1, which turns a skipped check into a failure.
+skip() {
+	if [[ "${VALIDATE_STRICT:-}" == 1 ]]; then
+		echo "error: $1 not available - cannot run $2." >&2
+		exit 1
+	fi
+	echo "note: $1 not installed - skipping $2 (CI enforces it)." >&2
+}
 step() { printf '\n\033[1m==> %s\033[0m\n' "$1"; }
 
 # vnu ships as an npm devDependency (package `vnu-jar`), so package-lock.json
@@ -207,37 +214,6 @@ if [[ "$do_clean" -eq 1 ]]; then
 	npm ci
 fi
 
-if [[ -n "$java_bin" && -f "$VNU_JAR" ]]; then
-	step "Validating HTML, CSS and SVG (vnu)"
-	# Select files by extension, exactly like the CI job — prune .git and
-	# node_modules, and never hand vnu the assets/ dir (it parses PNGs as text).
-	files=()
-	while IFS= read -r -d '' file; do
-		files+=("$file")
-	done < <(find . \( -path ./.git -o -path ./node_modules \) -prune -o \
-		\( -name '*.html' -o -name '*.css' -o -name '*.svg' \) -print0)
-	# On bash 3.2 (the macOS default) "${files[@]}" on an empty array trips
-	# set -u, so guard the expansion and skip vnu when find matched nothing.
-	# Filter benign infos. "Trailing slash on void elements": Prettier adds
-	# `/>` as house style and vnu notes (info level) it's a no-op. "Content
-	# Security Policy": vnu checks the page over file://, where script-src 'self'
-	# resolves to a null origin and so appears to block the same-origin js/
-	# modules; over https the policy allows them (verified in-browser). CSS
-	# "field-sizing": vnu doesn't recognise this modern property yet; the
-	# @supports guard in style.css already makes it safe to use.
-	if [[ ${#files[@]} -eq 0 ]]; then
-		echo "  no HTML/CSS/SVG files found to validate" >&2
-	else
-		"$java_bin" -jar "$VNU_JAR" \
-			--filterpattern '.*(Trailing slash on void elements|Content Security Policy|field-sizing).*' \
-			--also-check-css --also-check-svg "${files[@]}"
-	fi
-elif [[ ! -f "$VNU_JAR" ]]; then
-	skip "vnu-jar (run npm install)" "HTML/CSS/SVG validation"
-else
-	skip "a Java runtime (brew install openjdk, or set JAVA_HOME)" "HTML/CSS/SVG validation"
-fi
-
 if have xmllint; then
 	step "Checking XML well-formedness (xmllint)"
 	# vnu only covers the SVG XML; sitemap.xml is otherwise unchecked. Plain
@@ -286,15 +262,6 @@ else
 	skip actionlint "workflow lint"
 fi
 
-step "Format (Prettier)"
-npm run --silent format:check
-
-step "Linting JS, CSS and Markdown (eslint, stylelint, markdownlint-cli2)"
-npm run --silent lint
-
-step "Running unit tests + coverage thresholds (node --test)"
-npm run --silent coverage
-
 step "Checking the CSP covers the inline scripts"
 npm run --silent check:csp
 
@@ -339,5 +306,45 @@ else
 		fi
 	done
 fi
+
+step "Format (Prettier)"
+npm run --silent format:check
+
+if [[ -n "$java_bin" && -f "$VNU_JAR" ]]; then
+	step "Validating HTML, CSS and SVG (vnu)"
+	# Select files by extension, exactly like the CI job — prune .git and
+	# node_modules, and never hand vnu the assets/ dir (it parses PNGs as text).
+	files=()
+	while IFS= read -r -d '' file; do
+		files+=("$file")
+	done < <(find . \( -path ./.git -o -path ./node_modules \) -prune -o \
+		\( -name '*.html' -o -name '*.css' -o -name '*.svg' \) -print0)
+	# On bash 3.2 (the macOS default) "${files[@]}" on an empty array trips
+	# set -u, so guard the expansion and skip vnu when find matched nothing.
+	# Filter benign infos. "Trailing slash on void elements": Prettier adds
+	# `/>` as house style and vnu notes (info level) it's a no-op. "Content
+	# Security Policy": vnu checks the page over file://, where script-src 'self'
+	# resolves to a null origin and so appears to block the same-origin js/
+	# modules; over https the policy allows them (verified in-browser). CSS
+	# "field-sizing": vnu doesn't recognise this modern property yet; the
+	# @supports guard in style.css already makes it safe to use.
+	if [[ ${#files[@]} -eq 0 ]]; then
+		echo "  no HTML/CSS/SVG files found to validate" >&2
+	else
+		"$java_bin" -jar "$VNU_JAR" \
+			--filterpattern '.*(Trailing slash on void elements|Content Security Policy|field-sizing).*' \
+			--also-check-css --also-check-svg "${files[@]}"
+	fi
+elif [[ ! -f "$VNU_JAR" ]]; then
+	skip "vnu-jar (run npm install)" "HTML/CSS/SVG validation"
+else
+	skip "a Java runtime (brew install openjdk, or set JAVA_HOME)" "HTML/CSS/SVG validation"
+fi
+
+step "Linting JS, CSS and Markdown (eslint, stylelint, markdownlint-cli2)"
+npm run --silent lint
+
+step "Running unit tests + coverage thresholds (node --test)"
+npm run --silent coverage
 
 step "All checks passed"

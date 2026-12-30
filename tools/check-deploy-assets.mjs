@@ -89,12 +89,14 @@ const DEV_ONLY_DIRS = [
   ".github/",
   "e2e/",
   "ops/",
+  "scripts/",
   "test/",
   "tools/",
 ];
 const DEV_ONLY_EXTENSIONS = [".md"];
 const DEV_ONLY_FILES = new Set([
   ".editorconfig",
+  ".gitattributes",
   ".git-blame-ignore-revs",
   ".gitignore",
   ".markdownlint-cli2.jsonc",
